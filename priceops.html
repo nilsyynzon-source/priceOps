@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PriceOps — STR Pricing Intelligence</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .priority-urgent { border-left: 3px solid #ef4444 !important; }
+    .priority-high    { border-left: 3px solid #f97316 !important; }
+    .priority-medium  { border-left: 3px solid #eab308 !important; }
+    .priority-low     { border-left: 3px solid #22c55e !important; }
+    .tab-btn { padding: 0 16px; height: 56px; font-size: 13px; font-weight: 500; border-bottom: 2px solid transparent; color: #6b7280; cursor: pointer; transition: all .15s; white-space: nowrap; }
+    .tab-btn:hover { color: #374151; }
+    .tab-btn.active { border-bottom-color: #2563eb; color: #2563eb; }
+    .card { background: white; border: 1px solid #e5e7eb; border-radius: 12px; }
+    .btn-primary { background: #2563eb; color: white; font-size: 13px; font-weight: 500; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-ghost { border: 1px solid #e5e7eb; color: #4b5563; font-size: 13px; font-weight: 500; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+    .btn-ghost:hover { background: #f9fafb; }
+    .btn-danger { border: 1px solid #fecaca; color: #dc2626; font-size: 13px; font-weight: 500; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+    .btn-danger:hover { background: #fef2f2; }
+    .btn-green { background: #16a34a; color: white; font-size: 13px; font-weight: 500; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+    .btn-green:hover { background: #15803d; }
+    input, select, textarea { border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 12px; font-size: 13px; width: 100%; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.1); }
+    .badge-urgent { background:#fef2f2; color:#b91c1c; }
+    .badge-high   { background:#fff7ed; color:#c2410c; }
+    .badge-medium { background:#fefce8; color:#a16207; }
+    .badge-low    { background:#f0fdf4; color:#15803d; }
+    .badge { font-size:11px; font-weight:600; padding:2px 8px; border-radius:99px; display:inline-block; text-transform:uppercase; letter-spacing:.4px; }
+    .opp-card { background:white; border:1px solid #e5e7eb; border-radius:12px; padding:16px; transition: box-shadow .15s; }
+    .opp-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,.06); }
+    #toast { position:fixed; bottom:24px; right:24px; z-index:9999; padding:12px 18px; border-radius:10px; font-size:13px; font-weight:500; box-shadow:0 4px 16px rgba(0,0,0,.15); opacity:1; transition: opacity .3s; }
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1000; display:none; align-items:center; justify-content:center; padding:16px; }
+    .modal-overlay.open { display:flex; }
+    .modal-box { background:white; border-radius:16px; max-width:580px; width:100%; max-height:90vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,.2); }
+    .stat-card { background:white; border:1px solid #e5e7eb; border-radius:12px; padding:20px; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th { text-align:left; padding:10px 16px; font-size:11px; font-weight:600; color:#6b7280; text-transform:uppercase; letter-spacing:.5px; background:#f9fafb; border-bottom:1px solid #e5e7eb; }
+    td { padding:12px 16px; border-bottom:1px solid #f3f4f6; color:#374151; }
+    tr:last-child td { border-bottom:none; }
+    tr:hover td { background:#fafafa; }
+    .empty-state { text-align:center; padding:64px 32px; }
+    .empty-state .icon { font-size:48px; margin-bottom:12px; }
+    .empty-state h3 { font-size:16px; font-weight:600; color:#374151; margin-bottom:6px; }
+    .empty-state p { font-size:13px; color:#9ca3af; }
+    .ro-banner { background: linear-gradient(90deg,#7c3aed,#2563eb); color:white; text-align:center; padding:8px; font-size:12px; font-weight:600; letter-spacing:.3px; }
+  </style>
+</head>
+<body style="background:#f8fafc; min-height:100vh;">
+
+<!-- READ-ONLY BANNER (shown in snapshots) -->
+<div id="ro-banner" style="display:none;" class="ro-banner"></div>
+
+<!-- NAV -->
+<nav style="background:white; border-bottom:1px solid #e5e7eb; position:sticky; top:0; z-index:100;">
+  <div style="max-width:1400px; margin:0 auto; padding:0 20px; display:flex; align-items:center;">
+    <div style="display:flex; align-items:center; gap:10px; padding-right:24px; border-right:1px solid #e5e7eb; margin-right:4px; flex-shrink:0;">
+      <div style="width:32px;height:32px;background:linear-gradient(135deg,#2563eb,#7c3aed);border-radius:8px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:13px;">PO</div>
+      <span style="font-weight:700;font-size:16px;color:#111827;">PriceOps</span>
+    </div>
+    <div id="nav-tabs" style="display:flex;flex:1;overflow-x:auto;"></div>
+    <div id="nav-right" style="display:flex;align-items:center;gap:12px;padding-left:16px;border-left:1px solid #e5e7eb;flex-shrink:0;">
+      <span id="last-updated-label" style="font-size:12px;color:#9ca3af;"></span>
+      <button onclick="refreshAll()" class="btn-ghost" style="padding:6px 14px;">↻ Refresh</button>
+    </div>
+  </div>
+</nav>
+
+<main id="main-content" style="max-width:1400px; margin:0 auto; padding:24px 20px;"></main>
+
+<div id="modal" class="modal-overlay">
+  <div id="modal-inner" class="modal-box"></div>
+</div>
+
+<script>
+// ─── SNAPSHOT MODE ────────────────────────────────────────────
+// When this file is exported as a snapshot, PRICEOPS_SNAPSHOT is
+// injected above this script tag. Otherwise it's undefined.
+const READ_ONLY = typeof PRICEOPS_SNAPSHOT !== 'undefined' && !!PRICEOPS_SNAPSHOT;
+const ro = (html) => READ_ONLY ? '' : html;
+
+// ─── CONFIG ───────────────────────────────────────────────────
+const TABS_FULL = [
+  { id:'dashboard',     label:'📊 Dashboard' },
+  { id:'opportunities', label:'💡 Opportunities' },
+  { id:'tasks',         label:'✅ Tasks' },
+  { id:'properties',    label:'🏠 Properties' },
+  { id:'history',       label:'📋 History' },
+  { id:'import',        label:'⬆️ Import' },
+  { id:'share',         label:'📤 Share' },
+];
+const TABS_RO = [
+  { id:'dashboard',     label:'📊 Dashboard' },
+  { id:'opportunities', label:'💡 Opportunities' },
+  { id:'tasks',         label:'✅ Tasks' },
+  { id:'properties',    label:'🏠 Properties' },
+  { id:'history',       label:'📋 History' },
+];
+const TABS = READ_ONLY ? TABS_RO : TABS_FULL;
+
+const SK = { props:'po_properties', res:'po_reservations', tasks:'po_tasks', addr:'po_addressed', settings:'po_settings', ts:'po_last_updated' };
+
+// ─── DB ───────────────────────────────────────────────────────
+const DB = {
+  get(k)    { try { return JSON.parse(localStorage.getItem(SK[k])||'null')||[]; } catch { return []; } },
+  set(k,v)  { localStorage.setItem(SK[k], JSON.stringify(v)); },
+  cfg()     { try { return JSON.parse(localStorage.getItem(SK.settings)||'{}'); } catch { return {}; } },
+  saveCfg(s){ localStorage.setItem(SK.settings, JSON.stringify(s)); },
+};
+
+// ─── STATE ────────────────────────────────────────────────────
+let S = {
+  tab:'dashboard',
+  properties:[], reservations:[], tasks:[], addressed:[], opportunities:[],
+  settings:{ currency:'USD', lastMinuteDays:7, longGapThreshold:7, lowOccThreshold:60, weekendPremiumPct:15 },
+  oppFilter:'all', oppPriority:'all', taskFilter:'open',
+};
+
+function loadState() {
+  if (READ_ONLY && typeof PRICEOPS_SNAPSHOT !== 'undefined') {
+    // Snapshot mode: use embedded data, don't touch localStorage
+    S.properties   = PRICEOPS_SNAPSHOT.properties  || [];
+    S.reservations = PRICEOPS_SNAPSHOT.reservations || [];
+    S.tasks        = PRICEOPS_SNAPSHOT.tasks        || [];
+    S.addressed    = PRICEOPS_SNAPSHOT.addressed    || [];
+    S.settings     = { ...S.settings, ...(PRICEOPS_SNAPSHOT.settings||{}) };
+  } else {
+    S.properties  = DB.get('props');
+    S.reservations= DB.get('res');
+    S.tasks       = DB.get('tasks');
+    S.addressed   = DB.get('addr');
+    S.settings    = { ...S.settings, ...DB.cfg() };
+  }
+}
+
+function saveState() {
+  if (READ_ONLY) return;
+  DB.set('props', S.properties);
+  DB.set('res',   S.reservations);
+  DB.set('tasks', S.tasks);
+  DB.set('addr',  S.addressed);
+  DB.saveCfg(S.settings);
+  localStorage.setItem(SK.ts, new Date().toISOString());
+}
+
+// ─── UTILS ────────────────────────────────────────────────────
+function uid() { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&0x3|0x8)).toString(16);}); }
+function toDS(d)      { return new Date(d).toISOString().split('T')[0]; }
+function addDays(d,n) { const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function daysBetween(a,b) { return Math.round((new Date(b)-new Date(a))/864e5); }
+function fmtDate(d)   { if(!d)return'—'; return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+function fmtShort(d)  { if(!d)return'—'; return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric'}); }
+function fmtUSD(n)    { return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:0}).format(n||0); }
+function isWeekend(ds){ const d=new Date(ds); return d.getDay()===5||d.getDay()===6||d.getDay()===0; }
+function pColor(p)    { return{urgent:'#ef4444',high:'#f97316',medium:'#eab308',low:'#22c55e'}[p]||'#9ca3af'; }
+function pBadge(p)    { return `<span class="badge badge-${p}">${p}</span>`; }
+function typeLabel(t) {
+  return{last_minute:'⚡ Last Minute',near_term:'🔥 Near Term',upcoming:'📅 Upcoming Gap',long_gap:'📏 Long Gap',low_occ:'📉 Low Occupancy',weekend:'🗓 Weekend Gap',seasonal:'📆 Seasonal'}[t]||t;
+}
+
+// ─── OPPORTUNITY ENGINE ───────────────────────────────────────
+function analyze() {
+  const today=new Date(); today.setHours(0,0,0,0);
+  const horizon=addDays(today,90);
+  const opps=[];
+
+  S.properties.forEach(prop => {
+    const baseRate=prop.baseRate||150;
+    const propRes=S.reservations
+      .filter(r=>r.propertyId===prop.id&&r.status!=='cancelled')
+      .map(r=>({...r,ci:toDS(r.checkIn),co:toDS(r.checkOut)}))
+      .filter(r=>new Date(r.co)>today&&new Date(r.ci)<horizon)
+      .sort((a,b)=>new Date(a.ci)-new Date(b.ci));
+
+    const booked=new Set();
+    S.reservations.filter(r=>r.propertyId===prop.id&&r.status!=='cancelled').forEach(r=>{
+      let d=new Date(r.checkIn); const e=new Date(r.checkOut);
+      while(d<e){ booked.add(toDS(d)); d=addDays(d,1); }
+    });
+
+    const occ30=occRate(booked,today,30);
+    const occ60=occRate(booked,today,60);
+    const occ90=occRate(booked,today,90);
+    const meta={occ30,occ60,occ90,baseRate,propertyId:prop.id,propertyName:prop.name};
+
+    // Gap analysis
+    const gaps=findGaps(propRes,today,horizon);
+    gaps.forEach(gap=>{
+      const daysAway=daysBetween(today,gap.start);
+      const nights=gap.nights;
+      let priority,type,title,sugRate,action;
+
+      if(daysAway<=0&&nights<=14){
+        priority='urgent';type='last_minute';sugRate=Math.round(baseRate*0.78);
+        title=`Last-minute: ${nights} nights open now`;
+        action=`Drop rate to ${fmtUSD(sugRate)}/night (-22%) immediately on all channels`;
+      } else if(daysAway>0&&daysAway<=7){
+        priority='urgent';type='near_term';sugRate=Math.round(baseRate*0.83);
+        title=`Gap in ${daysAway}d: ${nights} nights starting ${fmtShort(gap.start)}`;
+        action=`Reduce to ${fmtUSD(sugRate)}/night (-17%) — gap opens ${fmtDate(gap.start)}`;
+      } else if(daysAway<=14){
+        priority='high';type='upcoming';sugRate=Math.round(baseRate*0.90);
+        title=`Gap in ${daysAway}d: ${nights} nights (${fmtShort(gap.start)}–${fmtShort(gap.end)})`;
+        action=`Lower to ${fmtUSD(sugRate)}/night (-10%) starting now`;
+      } else if(nights>=(S.settings.longGapThreshold||7)){
+        priority='medium';type='long_gap';sugRate=Math.round(baseRate*0.88);
+        title=`Long gap: ${nights} consecutive nights unbooked`;
+        action=`Consider week+ promo rate of ${fmtUSD(sugRate)}/night for ${fmtDate(gap.start)}–${fmtDate(gap.end)}`;
+      } else {
+        priority='low';type='upcoming';sugRate=baseRate;
+        title=`${nights}-night gap: ${fmtShort(gap.start)}–${fmtShort(gap.end)}`;
+        action=`Monitor — keep current rate of ${fmtUSD(baseRate)}/night for now`;
+      }
+
+      let weekendNights=0;
+      for(let i=0;i<nights;i++) if(isWeekend(toDS(addDays(gap.start,i)))) weekendNights++;
+      if(weekendNights>0&&type!=='last_minute'&&daysAway>7){
+        const wkndRate=Math.round(sugRate*(1+(S.settings.weekendPremiumPct||15)/100));
+        action+=`. Weekend nights (${weekendNights}): consider ${fmtUSD(wkndRate)}/night (+${S.settings.weekendPremiumPct||15}%)`;
+      }
+
+      opps.push({ id:`opp_${prop.id}_${toDS(gap.start)}`, ...meta, type, priority, title, action,
+        gapStart:toDS(gap.start), gapEnd:toDS(gap.end), nights, daysAway, sugRate, weekendNights,
+        potential:nights*sugRate });
+    });
+
+    // Low occupancy
+    const threshold=S.settings.lowOccThreshold||60;
+    if(occ30<threshold){
+      const openNights=Math.round(30*(1-occ30/100));
+      const sugRate=Math.round(baseRate*0.85);
+      opps.push({ id:`opp_lowocc_${prop.id}_30`, ...meta, type:'low_occ',
+        priority:occ30<30?'high':'medium',
+        title:`Low occupancy: ${occ30}% booked in next 30 days`,
+        action:`${openNights} nights open. Suggest promotional rate of ${fmtUSD(sugRate)}/night (-15%)`,
+        gapStart:toDS(today), gapEnd:toDS(addDays(today,30)),
+        nights:openNights, daysAway:0, sugRate, potential:openNights*sugRate });
+    }
+
+    // Seasonality
+    if(S.reservations.length>20){
+      const curMonth=today.getMonth();
+      const thisYr=S.reservations.filter(r=>r.propertyId===prop.id&&r.status!=='cancelled'&&new Date(r.checkIn).getFullYear()===today.getFullYear()&&new Date(r.checkIn).getMonth()===curMonth);
+      const lastYr=S.reservations.filter(r=>r.propertyId===prop.id&&r.status!=='cancelled'&&new Date(r.checkIn).getFullYear()===today.getFullYear()-1&&new Date(r.checkIn).getMonth()===curMonth);
+      if(thisYr.length>0&&lastYr.length>0){
+        const avgThis=thisYr.reduce((s,r)=>s+(r.nightlyRate||baseRate),0)/thisYr.length;
+        const avgLast=lastYr.reduce((s,r)=>s+(r.nightlyRate||baseRate),0)/lastYr.length;
+        const diffPct=((avgThis-avgLast)/avgLast)*100;
+        if(diffPct<-10){
+          opps.push({ id:`opp_seasonal_${prop.id}_${curMonth}`, ...meta, type:'seasonal', priority:'medium',
+            title:`Pricing ${Math.abs(diffPct).toFixed(0)}% below last year same month`,
+            action:`Current avg ${fmtUSD(avgThis)}/night vs last year ${fmtUSD(avgLast)}/night — consider raising to ${fmtUSD(Math.round(avgLast*0.95))}/night`,
+            gapStart:toDS(today), gapEnd:toDS(addDays(today,30)), nights:0, daysAway:0,
+            sugRate:Math.round(avgLast*0.95), potential:Math.round(avgLast*0.95-avgThis)*thisYr.reduce((s,r)=>s+daysBetween(r.checkIn,r.checkOut),0) });
+        }
+      }
+    }
+  });
+
+  const pOrder={urgent:0,high:1,medium:2,low:3};
+  opps.sort((a,b)=>pOrder[a.priority]!==pOrder[b.priority]?pOrder[a.priority]-pOrder[b.priority]:(a.daysAway||0)-(b.daysAway||0));
+  S.opportunities=opps;
+  if(!READ_ONLY) autoGenTasks(opps);
+}
+
+function occRate(bookedSet,from,days){ let n=0; for(let i=0;i<days;i++) if(bookedSet.has(toDS(addDays(from,i)))) n++; return Math.round((n/days)*100); }
+
+function findGaps(sortedRes,today,horizon){
+  const gaps=[];
+  if(!sortedRes.length){ const n=daysBetween(today,horizon); if(n>0) gaps.push({start:today,end:horizon,nights:n}); return gaps; }
+  const first=new Date(sortedRes[0].ci);
+  if(first>today){ const n=daysBetween(today,first); if(n>0) gaps.push({start:today,end:first,nights:n}); }
+  for(let i=0;i<sortedRes.length-1;i++){
+    const out=new Date(sortedRes[i].co),nIn=new Date(sortedRes[i+1].ci);
+    if(nIn>out){ const n=daysBetween(out,nIn); if(n>0) gaps.push({start:out,end:nIn,nights:n}); }
+  }
+  const last=new Date(sortedRes[sortedRes.length-1].co);
+  if(last<horizon){ const n=daysBetween(last,horizon); if(n>0) gaps.push({start:last,end:horizon,nights:n}); }
+  return gaps.filter(g=>g.nights>=1);
+}
+
+function autoGenTasks(opps){
+  const existing=new Set(S.tasks.map(t=>t.oppId).filter(Boolean));
+  opps.forEach(o=>{ if(!existing.has(o.id)) S.tasks.push({
+    id:uid(), oppId:o.id, propertyId:o.propertyId, propertyName:o.propertyName,
+    type:o.type, priority:o.priority, title:o.title, action:o.action,
+    gapStart:o.gapStart, gapEnd:o.gapEnd, nights:o.nights, sugRate:o.sugRate, potential:o.potential,
+    status:'open', createdAt:new Date().toISOString(), addressedAt:null, note:null, actualRate:null,
+  }); });
+}
+
+// ─── NAV ──────────────────────────────────────────────────────
+function renderNav(){
+  document.getElementById('nav-tabs').innerHTML=TABS.map(t=>
+    `<button class="tab-btn ${S.tab===t.id?'active':''}" onclick="switchTab('${t.id}')">${t.label}</button>`
+  ).join('');
+  if(READ_ONLY){
+    document.getElementById('nav-right').style.display='none';
+  } else {
+    const ts=localStorage.getItem(SK.ts);
+    document.getElementById('last-updated-label').textContent=ts?`Updated ${new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}`:'' ;
+  }
+}
+
+function switchTab(t){ S.tab=t; renderNav(); render(); }
+function refreshAll(){ loadState(); analyze(); saveState(); renderNav(); render(); toast('Refreshed'); }
+
+// ─── RENDER ROUTER ────────────────────────────────────────────
+let _charts={};
+function render(){
+  document.getElementById('main-content').innerHTML={
+    dashboard:renderDashboard, opportunities:renderOpportunities,
+    tasks:renderTasks, properties:renderProperties,
+    history:renderHistory, import:renderImport, share:renderShare,
+  }[S.tab]?.() || '';
+  destroyCharts(); setTimeout(initCharts,50);
+}
+function destroyCharts(){ Object.values(_charts).forEach(c=>c.destroy()); _charts={}; }
+
+// ─── DASHBOARD ────────────────────────────────────────────────
+function renderDashboard(){
+  const opps=S.opportunities, openTasks=S.tasks.filter(t=>t.status==='open');
+  const urgent=opps.filter(o=>o.priority==='urgent').length;
+  const potential=opps.reduce((s,o)=>s+(o.potential||0),0);
+  const captured=S.addressed.reduce((s,a)=>s+(a.revenueImpact||0),0);
+  return `
+  <div style="display:grid;gap:20px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;">
+      ${statCard('Total Properties',S.properties.length,'🏠','#eff6ff','#1d4ed8')}
+      ${statCard('Open Opportunities',opps.length,'💡','#fff7ed','#c2410c',urgent?`${urgent} urgent`:'')}
+      ${statCard('Potential Revenue',fmtUSD(potential),'💰','#f0fdf4','#15803d','from open gaps')}
+      ${statCard('High/Urgent Tasks',openTasks.filter(t=>t.priority==='urgent'||t.priority==='high').length,'✅','#faf5ff','#7e22ce',`${openTasks.length} total open`)}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div class="card" style="padding:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <span style="font-weight:600;font-size:14px;">Top Opportunities</span>
+          <button onclick="switchTab('opportunities')" style="font-size:12px;color:#2563eb;cursor:pointer;">View all →</button>
+        </div>
+        ${opps.length===0?'<div class="empty-state" style="padding:24px 0;"><div class="icon" style="font-size:32px;">📭</div><p>Import reservations or load sample data.</p></div>':''}
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${opps.slice(0,5).map(o=>`
+          <div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;border:1px solid #f3f4f6;cursor:pointer;border-left:3px solid ${pColor(o.priority)};" onclick="switchTab('opportunities')">
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:12px;font-weight:600;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${o.propertyName}</div>
+              <div style="font-size:11px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${o.title}</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0;">
+              <div style="font-size:13px;font-weight:700;color:#15803d;">${fmtUSD(o.potential)}</div>
+              ${pBadge(o.priority)}
+            </div>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div class="card" style="padding:20px;">
+        <div style="font-weight:600;font-size:14px;margin-bottom:14px;">30-Day Occupancy by Property</div>
+        ${S.properties.length===0?'<div class="empty-state" style="padding:24px 0;"><div class="icon" style="font-size:32px;">📊</div><p>No properties yet.</p></div>':'<canvas id="occChart" height="220"></canvas>'}
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div class="card" style="padding:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <span style="font-weight:600;font-size:14px;">Open Tasks</span>
+          <button onclick="switchTab('tasks')" style="font-size:12px;color:#2563eb;cursor:pointer;">View all →</button>
+        </div>
+        ${miniTaskList(openTasks.slice(0,5))}
+      </div>
+      <div class="card" style="padding:20px;">
+        <div style="font-weight:600;font-size:14px;margin-bottom:14px;">Revenue Impact Tracker</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="background:#f0fdf4;border-radius:10px;padding:14px;display:flex;justify-content:space-between;align-items:center;">
+            <div><div style="font-size:13px;font-weight:600;color:#374151;">Potential from Open Gaps</div><div style="font-size:11px;color:#6b7280;">${opps.length} opportunities</div></div>
+            <div style="font-size:22px;font-weight:800;color:#15803d;">${fmtUSD(potential)}</div>
+          </div>
+          <div style="background:#eff6ff;border-radius:10px;padding:14px;display:flex;justify-content:space-between;align-items:center;">
+            <div><div style="font-size:13px;font-weight:600;color:#374151;">Captured Revenue</div><div style="font-size:11px;color:#6b7280;">${S.addressed.length} gaps addressed</div></div>
+            <div style="font-size:22px;font-weight:800;color:#1d4ed8;">${fmtUSD(captured)}</div>
+          </div>
+          <div style="background:#faf5ff;border-radius:10px;padding:14px;display:flex;justify-content:space-between;align-items:center;">
+            <div><div style="font-size:13px;font-weight:600;color:#374151;">Capture Rate</div><div style="font-size:11px;color:#6b7280;">Addressed vs Total Potential</div></div>
+            <div style="font-size:22px;font-weight:800;color:#7e22ce;">${potential>0?Math.min(100,Math.round((captured/(captured+potential))*100)):0}%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="padding:20px;">
+      <div style="font-weight:600;font-size:14px;margin-bottom:14px;">Potential Revenue by Property</div>
+      ${S.properties.length===0?'<p style="font-size:13px;color:#9ca3af;">No data.</p>':'<canvas id="revenueChart" height="100"></canvas>'}
+    </div>
+  </div>`;
+}
+
+function statCard(title,val,icon,bg,textColor,sub=''){
+  return `<div class="stat-card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+      <div>
+        <div style="font-size:12px;color:#6b7280;font-weight:500;margin-bottom:4px;">${title}</div>
+        <div style="font-size:26px;font-weight:800;color:${textColor};">${val}</div>
+        ${sub?`<div style="font-size:11px;color:#9ca3af;margin-top:2px;">${sub}</div>`:''}
+      </div>
+      <div style="font-size:28px;">${icon}</div>
+    </div>
+  </div>`;
+}
+
+function miniTaskList(tasks){
+  if(!tasks.length) return '<p style="font-size:13px;color:#9ca3af;">No open tasks — all caught up!</p>';
+  return tasks.map(t=>`
+  <div style="display:flex;gap:8px;padding:8px 0;border-bottom:1px solid #f3f4f6;">
+    <div style="width:3px;min-height:40px;border-radius:2px;flex-shrink:0;background:${pColor(t.priority)};"></div>
+    <div style="flex:1;min-width:0;">
+      <div style="font-size:12px;font-weight:600;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.propertyName}</div>
+      <div style="font-size:11px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.title}</div>
+      <div style="font-size:11px;color:#9ca3af;">${fmtShort(t.gapStart)} · ${t.nights||0} nights · ${fmtUSD(t.potential)}</div>
+    </div>
+    ${ro(`<button onclick="addressTaskModal('${t.id}')" style="font-size:11px;background:#dcfce7;color:#15803d;border:none;padding:4px 8px;border-radius:6px;cursor:pointer;flex-shrink:0;font-weight:600;">Done</button>`)}
+  </div>`).join('');
+}
+
+// ─── OPPORTUNITIES ────────────────────────────────────────────
+function renderOpportunities(){
+  let opps=S.opportunities;
+  const pf=S.oppFilter,pr=S.oppPriority;
+  if(pf!=='all') opps=opps.filter(o=>o.propertyId===pf);
+  if(pr!=='all') opps=opps.filter(o=>o.priority===pr);
+  const total=opps.reduce((s,o)=>s+(o.potential||0),0);
+  return `
+  <div style="display:grid;gap:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h1 style="font-size:18px;font-weight:700;color:#111827;">Pricing Opportunities</h1>
+        <p style="font-size:13px;color:#6b7280;">${opps.length} opportunities · ${fmtUSD(total)} potential revenue</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <select onchange="S.oppFilter=this.value;render()" style="width:auto;">
+          <option value="all">All Properties</option>
+          ${S.properties.map(p=>`<option value="${p.id}" ${pf===p.id?'selected':''}>${p.name}</option>`).join('')}
+        </select>
+        <select onchange="S.oppPriority=this.value;render()" style="width:auto;">
+          <option value="all">All Priorities</option>
+          <option value="urgent" ${pr==='urgent'?'selected':''}>Urgent</option>
+          <option value="high"   ${pr==='high'?'selected':''}>High</option>
+          <option value="medium" ${pr==='medium'?'selected':''}>Medium</option>
+          <option value="low"    ${pr==='low'?'selected':''}>Low</option>
+        </select>
+      </div>
+    </div>
+    ${opps.length===0?`<div class="card empty-state"><div class="icon">✅</div><h3>No opportunities found</h3><p>Properties are well-booked or import data first.</p></div>`:''}
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;">
+      ${opps.map(oppCard).join('')}
+    </div>
+  </div>`;
+}
+
+function oppCard(o){
+  const done=S.tasks.find(t=>t.oppId===o.id&&t.status==='addressed');
+  return `
+  <div class="opp-card priority-${o.priority}">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+      <div>${pBadge(o.priority)} <span style="font-size:11px;color:#9ca3af;margin-left:6px;">${typeLabel(o.type)}</span></div>
+      <div style="text-align:right;">
+        <div style="font-size:18px;font-weight:800;color:#15803d;">${fmtUSD(o.potential)}</div>
+        <div style="font-size:10px;color:#9ca3af;">potential</div>
+      </div>
+    </div>
+    <div style="font-weight:600;font-size:13px;color:#111827;margin-bottom:4px;">${o.propertyName}</div>
+    <div style="font-size:13px;color:#374151;margin-bottom:10px;">${o.title}</div>
+    <div style="background:#f8fafc;border-radius:8px;padding:10px;margin-bottom:10px;">
+      <div style="font-size:10px;font-weight:600;color:#9ca3af;margin-bottom:4px;letter-spacing:.5px;">SUGGESTED ACTION</div>
+      <div style="font-size:12px;color:#374151;line-height:1.5;">${o.action}</div>
+    </div>
+    <div style="display:flex;gap:12px;font-size:11px;color:#9ca3af;margin-bottom:12px;flex-wrap:wrap;">
+      <span>📅 ${fmtShort(o.gapStart)}–${fmtShort(o.gapEnd)}</span>
+      <span>🌙 ${o.nights} nights</span>
+      <span>📊 ${o.occ30}% occ/30d</span>
+      ${o.weekendNights?`<span>🗓 ${o.weekendNights} wknd</span>`:''}
+    </div>
+    <div style="display:flex;gap:8px;">
+      ${done
+        ? `<span style="font-size:12px;color:#15803d;font-weight:600;">✓ Addressed</span>`
+        : ro(`<button onclick="oppAddressModal('${o.id}')" class="btn-primary" style="flex:1;text-align:center;">Mark Addressed</button>
+               <button onclick="dismissOpp('${o.id}')" class="btn-ghost" style="padding:6px 12px;">Dismiss</button>`)
+      }
+    </div>
+  </div>`;
+}
+
+// ─── TASKS ────────────────────────────────────────────────────
+function renderTasks(){
+  const f=S.taskFilter;
+  const filtered=S.tasks.filter(t=>f==='all'||t.status===f);
+  const openN=S.tasks.filter(t=>t.status==='open').length;
+  const doneN=S.tasks.filter(t=>t.status==='addressed').length;
+  const skipN=S.tasks.filter(t=>t.status==='dismissed').length;
+  return `
+  <div style="display:grid;gap:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h1 style="font-size:18px;font-weight:700;color:#111827;">Pricing Tasks</h1>
+        <p style="font-size:13px;color:#6b7280;">${openN} open · ${doneN} addressed · ${skipN} skipped</p>
+      </div>
+      <div style="display:flex;gap:6px;">
+        ${['open','addressed','dismissed','all'].map(v=>`
+          <button onclick="S.taskFilter='${v}';render()" style="font-size:12px;padding:6px 14px;border-radius:8px;cursor:pointer;font-weight:500;border:1px solid ${f===v?'#2563eb':'#e5e7eb'};background:${f===v?'#2563eb':'white'};color:${f===v?'white':'#4b5563'};">
+            ${v.charAt(0).toUpperCase()+v.slice(1)}
+          </button>`).join('')}
+      </div>
+    </div>
+    ${filtered.length===0?`<div class="card empty-state"><div class="icon">${f==='open'?'🎉':'📋'}</div><h3>${f==='open'?'All caught up!':'No tasks here'}</h3><p>Tasks auto-generate from pricing opportunities.</p></div>`:''}
+    <div style="display:flex;flex-direction:column;gap:8px;">${filtered.map(taskRow).join('')}</div>
+  </div>`;
+}
+
+function taskRow(t){
+  const statused=t.status!=='open';
+  return `
+  <div class="card priority-${t.priority}" style="padding:14px 16px;opacity:${statused?.65:1};">
+    <div style="display:flex;gap:12px;align-items:flex-start;">
+      <div style="margin-top:3px;flex-shrink:0;"><div style="width:8px;height:8px;border-radius:50%;background:${pColor(t.priority)};"></div></div>
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px;">
+          <span style="font-size:13px;font-weight:600;color:#111827;">${t.propertyName}</span>
+          ${pBadge(t.priority)}
+          <span style="font-size:11px;color:#9ca3af;">${typeLabel(t.type)}</span>
+          ${t.status==='addressed'?`<span style="font-size:11px;color:#15803d;font-weight:600;">✓ Addressed ${fmtShort(t.addressedAt)}</span>`:''}
+          ${t.status==='dismissed'?`<span style="font-size:11px;color:#9ca3af;">Skipped</span>`:''}
+        </div>
+        <div style="font-size:13px;color:#374151;margin-bottom:4px;">${t.title}</div>
+        <div style="font-size:12px;color:#6b7280;margin-bottom:6px;">${t.action||''}</div>
+        ${t.note?`<div style="font-size:12px;color:#2563eb;font-style:italic;margin-bottom:6px;">"${t.note}"</div>`:''}
+        <div style="display:flex;gap:12px;font-size:11px;color:#9ca3af;">
+          <span>📅 ${fmtShort(t.gapStart)}</span><span>🌙 ${t.nights||0} nights</span><span>💰 ${fmtUSD(t.potential)}</span>
+          ${t.actualRate?`<span>Rate set: ${fmtUSD(t.actualRate)}/night</span>`:''}
+        </div>
+      </div>
+      ${t.status==='open'?ro(`
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button onclick="addressTaskModal('${t.id}')" class="btn-primary" style="padding:6px 12px;">Done</button>
+        <button onclick="dismissTask('${t.id}')" class="btn-ghost" style="padding:6px 12px;">Skip</button>
+      </div>`):''}
+    </div>
+  </div>`;
+}
+
+// ─── PROPERTIES ───────────────────────────────────────────────
+function renderProperties(){
+  return `
+  <div style="display:grid;gap:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div><h1 style="font-size:18px;font-weight:700;color:#111827;">Properties</h1><p style="font-size:13px;color:#6b7280;">${S.properties.length} properties managed</p></div>
+      ${ro(`<button onclick="propModal()" class="btn-primary">+ Add Property</button>`)}
+    </div>
+    ${S.properties.length===0?`<div class="card empty-state"><div class="icon">🏠</div><h3>No properties yet</h3><p>Add manually or import Guesty CSV.</p>${ro(`<button onclick="propModal()" class="btn-primary" style="margin-top:16px;">Add First Property</button>`)}</div>`:''}
+    ${S.properties.length>0?`
+    <div class="card" style="overflow:hidden;">
+      <table>
+        <thead><tr>
+          <th>Property</th><th>Type</th><th style="text-align:right;">Base Rate</th>
+          <th style="text-align:right;">30d Occ.</th><th style="text-align:right;">60d Occ.</th>
+          <th style="text-align:right;">Open Opps</th><th style="text-align:right;">Potential Rev.</th>
+          ${ro('<th></th>')}
+        </tr></thead>
+        <tbody>
+          ${S.properties.map(p=>{
+            const opps=S.opportunities.filter(o=>o.propertyId===p.id);
+            const occ30=opps[0]?.occ30??'—',occ60=opps[0]?.occ60??'—';
+            const pot=opps.reduce((s,o)=>s+(o.potential||0),0);
+            const urg=opps.filter(o=>o.priority==='urgent').length;
+            const c=occ30==='—'?'#374151':occ30<50?'#dc2626':occ30<70?'#ea580c':'#16a34a';
+            return `<tr>
+              <td style="font-weight:600;">${p.name}</td>
+              <td><span style="font-size:11px;background:#eff6ff;color:#1d4ed8;padding:2px 8px;border-radius:99px;font-weight:600;">${p.type||'STR'}</span></td>
+              <td style="text-align:right;">${fmtUSD(p.baseRate)}/nt</td>
+              <td style="text-align:right;font-weight:600;color:${c};">${occ30==='—'?'—':occ30+'%'}</td>
+              <td style="text-align:right;color:#6b7280;">${occ60==='—'?'—':occ60+'%'}</td>
+              <td style="text-align:right;">${urg>0?`<span style="color:#dc2626;font-weight:600;">${urg} urgent</span>`:`<span style="color:#6b7280;">${opps.length}</span>`}</td>
+              <td style="text-align:right;font-weight:700;color:#15803d;">${fmtUSD(pot)}</td>
+              ${ro(`<td style="text-align:right;"><button onclick="propModal('${p.id}')" style="color:#2563eb;font-size:12px;margin-right:8px;cursor:pointer;">Edit</button><button onclick="deleteProp('${p.id}')" style="color:#dc2626;font-size:12px;cursor:pointer;">Delete</button></td>`)}
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`:''}
+  </div>`;
+}
+
+// ─── HISTORY ──────────────────────────────────────────────────
+function renderHistory(){
+  const addr=[...S.addressed].sort((a,b)=>new Date(b.addressedAt)-new Date(a.addressedAt));
+  const total=addr.reduce((s,a)=>s+(a.revenueImpact||0),0);
+  return `
+  <div style="display:grid;gap:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div><h1 style="font-size:18px;font-weight:700;color:#111827;">Addressed Pricing Gaps</h1><p style="font-size:13px;color:#6b7280;">${addr.length} gaps addressed · ${fmtUSD(total)} revenue impact tracked</p></div>
+      <button onclick="exportHistory()" class="btn-ghost">⬇️ Export CSV</button>
+    </div>
+    ${addr.length===0?`<div class="card empty-state"><div class="icon">📋</div><h3>No addressed gaps yet</h3><p>Mark opportunities as addressed to build history.</p></div>`:''}
+    ${addr.length>0?`
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">
+      ${statCard('Total Revenue Impact',fmtUSD(total),'💵','#f0fdf4','#15803d')}
+      ${statCard('Gaps Addressed',addr.length,'✅','#eff6ff','#1d4ed8')}
+      ${statCard('Avg Revenue/Gap',fmtUSD(addr.length?Math.round(total/addr.length):0),'📈','#faf5ff','#7e22ce')}
+    </div>
+    <div class="card" style="overflow:hidden;">
+      <table>
+        <thead><tr><th>Property</th><th>Gap Dates</th><th>Action Taken</th><th style="text-align:right;">Nights</th><th style="text-align:right;">Rate Set</th><th style="text-align:right;">Revenue Impact</th><th style="text-align:right;">Date Addressed</th></tr></thead>
+        <tbody>
+          ${addr.map(a=>`<tr>
+            <td style="font-weight:600;">${a.propertyName||'—'}</td>
+            <td style="color:#6b7280;">${fmtShort(a.gapStart)}–${fmtShort(a.gapEnd)}</td>
+            <td><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px;" title="${a.note||''}">${a.note||'—'}</span></td>
+            <td style="text-align:right;">${a.nights||'—'}</td>
+            <td style="text-align:right;">${a.actualRate?fmtUSD(a.actualRate)+'/nt':'—'}</td>
+            <td style="text-align:right;font-weight:700;color:#15803d;">${fmtUSD(a.revenueImpact||0)}</td>
+            <td style="text-align:right;color:#9ca3af;">${fmtDate(a.addressedAt)}</td>
+          </tr>`).join('')}
+        </tbody>
+        <tfoot><tr style="background:#f9fafb;"><td colspan="5" style="font-weight:700;">TOTAL</td><td style="text-align:right;font-weight:800;color:#15803d;font-size:14px;">${fmtUSD(total)}</td><td></td></tr></tfoot>
+      </table>
+    </div>`:''}
+  </div>`;
+}
+
+// ─── IMPORT ───────────────────────────────────────────────────
+function renderImport(){
+  return `
+  <div style="display:grid;gap:20px;max-width:820px;">
+    <div><h1 style="font-size:18px;font-weight:700;color:#111827;">Import Reservation Data</h1><p style="font-size:13px;color:#6b7280;">Import from Guesty CSV or any PMS export</p></div>
+    <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:14px 16px;font-size:12px;color:#92400e;line-height:1.6;">
+      <strong>Guesty CSV tip:</strong> Export from Guesty → Reports → Reservations. Common columns: <em>Listing Name, Check-in, Check-out, Status, Nightly Rate, Guest Name, Source</em>. If nightly rate isn't exported, PriceOps uses each property's base rate (set in Properties tab).
+    </div>
+    <div class="card" style="padding:20px;">
+      <h2 style="font-size:14px;font-weight:600;margin-bottom:14px;">Step 1 — Upload or Paste CSV</h2>
+      <div style="margin-bottom:14px;"><label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Upload File</label><input type="file" accept=".csv,.txt" onchange="handleFile(event)" style="font-size:12px;padding:6px;"></div>
+      <div style="margin-bottom:14px;"><label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Or Paste CSV</label><textarea id="csv-input" rows="7" placeholder="Paste CSV content here..." style="font-family:monospace;font-size:12px;"></textarea></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button onclick="parseCSV()" class="btn-primary">Parse CSV</button>
+        <button onclick="loadSample()" class="btn-ghost">Load Sample Data</button>
+        <button onclick="clearAll()" class="btn-danger">Clear All Data</button>
+      </div>
+      <div id="csv-preview" style="margin-top:14px;"></div>
+    </div>
+    <div id="col-mapper" class="card" style="padding:20px;display:none;">
+      <h2 style="font-size:14px;font-weight:600;margin-bottom:4px;">Step 2 — Map Columns</h2>
+      <p style="font-size:12px;color:#6b7280;margin-bottom:14px;">Auto-detected where possible. <strong>*</strong> = required.</p>
+      <div id="col-mapper-fields" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;"></div>
+      <button onclick="importData()" class="btn-green">✓ Import Data</button>
+    </div>
+    <div class="card" style="padding:20px;">
+      <h2 style="font-size:14px;font-weight:600;margin-bottom:14px;">Current Data</h2>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+        ${statCard('Properties',S.properties.length,'🏠','#eff6ff','#1d4ed8')}
+        ${statCard('Reservations',S.reservations.length,'📅','#f0fdf4','#15803d')}
+        ${statCard('Opportunities',S.opportunities.length,'💡','#fff7ed','#c2410c')}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ─── SHARE TAB ────────────────────────────────────────────────
+function renderShare(){
+  const snapSize = Math.round(JSON.stringify({
+    properties:S.properties, reservations:S.reservations,
+    tasks:S.tasks, addressed:S.addressed
+  }).length / 1024);
+
+  return `
+  <div style="display:grid;gap:20px;max-width:820px;">
+    <div>
+      <h1 style="font-size:18px;font-weight:700;color:#111827;">Share & Backup</h1>
+      <p style="font-size:13px;color:#6b7280;">Export your data as a shareable snapshot or backup file</p>
+    </div>
+
+    <!-- Snapshot -->
+    <div class="card" style="padding:24px;">
+      <div style="display:flex;gap:16px;align-items:flex-start;">
+        <div style="font-size:40px;flex-shrink:0;">📤</div>
+        <div style="flex:1;">
+          <h2 style="font-size:15px;font-weight:700;color:#111827;margin-bottom:6px;">Export Shareable Snapshot</h2>
+          <p style="font-size:13px;color:#6b7280;line-height:1.6;margin-bottom:16px;">
+            Generates a self-contained <strong>read-only HTML file</strong> with your current data baked in.
+            Send it via email, Slack, or Google Drive — recipient just double-clicks to open in their browser.
+            No setup, no account, no internet needed. Shows Dashboard, Opportunities, Tasks, Properties, and History.
+          </p>
+          <div style="background:#f8fafc;border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;color:#6b7280;">
+            <strong>Snapshot will include:</strong> ${S.properties.length} properties · ${S.reservations.length} reservations ·
+            ${S.opportunities.length} opportunities · ${S.addressed.length} addressed gaps · ~${snapSize}KB
+          </div>
+          <div style="margin-bottom:16px;">
+            <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Add a note for the recipient (optional)</label>
+            <input type="text" id="snap-note" placeholder="e.g., Weekly pricing review — please check urgent items" style="max-width:480px;">
+          </div>
+          <button onclick="exportSnapshot()" class="btn-green" style="font-size:14px;padding:10px 24px;">📤 Generate Snapshot File</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Backup / Restore -->
+    <div class="card" style="padding:24px;">
+      <div style="display:flex;gap:16px;align-items:flex-start;">
+        <div style="font-size:40px;flex-shrink:0;">💾</div>
+        <div style="flex:1;">
+          <h2 style="font-size:15px;font-weight:700;color:#111827;margin-bottom:6px;">Data Backup & Restore</h2>
+          <p style="font-size:13px;color:#6b7280;line-height:1.6;margin-bottom:16px;">
+            Export your full data as a JSON backup file. Use this to transfer data to another computer,
+            restore after clearing browser data, or keep a local backup.
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button onclick="exportJSON()" class="btn-primary">⬇️ Export Backup (.json)</button>
+            <div>
+              <label class="btn-ghost" style="cursor:pointer;display:inline-block;">
+                ⬆️ Restore from Backup
+                <input type="file" accept=".json" onchange="importJSON(event)" style="display:none;">
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- How it works -->
+    <div class="card" style="padding:24px;">
+      <h2 style="font-size:14px;font-weight:600;margin-bottom:14px;">How sharing works</h2>
+      <div style="display:grid;gap:12px;">
+        ${['1. You click "Generate Snapshot File" above — a .html file downloads to your computer.',
+           '2. Send that file to your recipient (email attachment, Slack, Google Drive, iMessage — anything works).',
+           '3. They double-click the file and it opens in their browser. No install, no login required.',
+           '4. They see a read-only view of your current dashboard, opportunities, tasks, and history.',
+           '5. Your data stays in your browser. The snapshot is a frozen copy at the time of export.']
+          .map((s,i)=>`<div style="display:flex;gap:12px;align-items:flex-start;font-size:13px;color:#374151;"><span style="background:#eff6ff;color:#1d4ed8;font-weight:700;font-size:11px;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${i+1}</span><span>${s}</span></div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ─── SNAPSHOT EXPORT ──────────────────────────────────────────
+function exportSnapshot(){
+  const note = (document.getElementById('snap-note')?.value||'').trim();
+  const exportedAt = new Date().toISOString();
+
+  const data = {
+    properties:   S.properties,
+    reservations: S.reservations,
+    tasks:        S.tasks,
+    addressed:    S.addressed,
+    settings:     S.settings,
+    opportunities:S.opportunities,
+    exportedAt,
+    note,
+  };
+
+  // Read the current file's HTML and inject the snapshot data + flag
+  const injection = `<script>
+var PRICEOPS_SNAPSHOT = ${JSON.stringify(data)};
+<\/script>`;
+
+  // Re-fetch this file's source and inject before </head>
+  fetch(window.location.href)
+    .then(r => r.text())
+    .then(html => {
+      // Inject snapshot data before closing head tag
+      const injected = html.replace('</head>', injection + '</head>');
+      const blob = new Blob([injected], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `priceops-snapshot-${toDS(new Date())}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Snapshot file downloaded — ready to share!');
+    })
+    .catch(() => {
+      // Fallback: build standalone snapshot without fetching
+      buildStandaloneSnapshot(data);
+    });
+}
+
+function buildStandaloneSnapshot(data){
+  // Compact standalone snapshot if fetch fails (e.g. opened as file://)
+  const html = document.documentElement.outerHTML;
+  const injection = `<script>var PRICEOPS_SNAPSHOT=${JSON.stringify(data)};<\/script>`;
+  const out = html.replace('</head>', injection + '</head>');
+  const blob = new Blob([out], {type:'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download=`priceops-snapshot-${toDS(new Date())}.html`; a.click();
+  URL.revokeObjectURL(url);
+  toast('Snapshot file downloaded — ready to share!');
+}
+
+// ─── JSON BACKUP ──────────────────────────────────────────────
+function exportJSON(){
+  const data = { properties:S.properties, reservations:S.reservations, tasks:S.tasks, addressed:S.addressed, settings:S.settings, exportedAt:new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download=`priceops-backup-${toDS(new Date())}.json`; a.click();
+  URL.revokeObjectURL(url);
+  toast('Backup exported');
+}
+
+function importJSON(event){
+  const file=event.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try {
+      const data=JSON.parse(e.target.result);
+      if(!data.properties||!data.reservations) throw new Error('Invalid backup file');
+      if(!confirm(`Restore backup from ${fmtDate(data.exportedAt)}? This will replace all current data.`)) return;
+      S.properties  = data.properties  || [];
+      S.reservations= data.reservations || [];
+      S.tasks       = data.tasks        || [];
+      S.addressed   = data.addressed    || [];
+      S.settings    = { ...S.settings, ...(data.settings||{}) };
+      analyze(); saveState(); render();
+      toast(`Restored: ${S.properties.length} properties, ${S.reservations.length} reservations`);
+    } catch(err) {
+      toast('Invalid backup file','error');
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ─── CSV IMPORT ───────────────────────────────────────────────
+let _csv={headers:[],rows:[]};
+
+function handleFile(e){
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>{ document.getElementById('csv-input').value=ev.target.result; parseCSV(); };
+  r.readAsText(f);
+}
+
+function parseCSVText(text){
+  const lines=text.trim().split(/\r?\n/).filter(l=>l.trim());
+  if(lines.length<2) return{headers:[],rows:[]};
+  const parseRow=line=>{
+    const res=[]; let field='',inQ=false;
+    for(let i=0;i<line.length;i++){
+      if(line[i]==='"'){ inQ=!inQ; }
+      else if(line[i]===','&&!inQ){ res.push(field.trim()); field=''; }
+      else field+=line[i];
+    }
+    res.push(field.trim()); return res;
+  };
+  return{ headers:parseRow(lines[0]), rows:lines.slice(1).map(parseRow) };
+}
+
+function parseCSV(){
+  const text=document.getElementById('csv-input').value;
+  if(!text.trim()){ toast('Paste or upload CSV data first','error'); return; }
+  const parsed=parseCSVText(text); _csv=parsed;
+  if(!parsed.headers.length){ toast('Could not parse CSV','error'); return; }
+  document.getElementById('csv-preview').innerHTML=`
+    <div style="font-size:12px;color:#16a34a;font-weight:600;margin-bottom:8px;">✓ Parsed ${parsed.rows.length} rows · ${parsed.headers.length} columns</div>
+    <div style="overflow-x:auto;border:1px solid #e5e7eb;border-radius:8px;">
+      <table><thead><tr>${parsed.headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+      <tbody>${parsed.rows.slice(0,3).map(r=>`<tr>${r.map(c=>`<td style="white-space:nowrap;">${c||''}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    </div>${parsed.rows.length>3?`<p style="font-size:11px;color:#9ca3af;margin-top:4px;">Showing first 3 of ${parsed.rows.length} rows</p>`:''}`;
+  buildColMapper(parsed.headers);
+}
+
+function autoDetect(key,headers){
+  const p={propertyName:[/listing|property|unit|apartment|name/i],checkIn:[/check.?in|arrival|start|from/i],checkOut:[/check.?out|departure|end|to(?!\w)/i],nightlyRate:[/nightly|rate|price|per.?night|avg/i],status:[/status|state/i],guestName:[/guest|tenant|renter/i],channel:[/channel|source|platform/i]};
+  return headers.findIndex(h=>(p[key]||[]).some(rx=>rx.test(h)));
+}
+
+function buildColMapper(headers){
+  const fields=[{key:'propertyName',label:'Property Name *',req:true},{key:'checkIn',label:'Check-in Date *',req:true},{key:'checkOut',label:'Check-out Date *',req:true},{key:'nightlyRate',label:'Nightly Rate (optional)'},{key:'status',label:'Booking Status (optional)'},{key:'guestName',label:'Guest Name (optional)'},{key:'channel',label:'Channel / Source (optional)'}];
+  document.getElementById('col-mapper-fields').innerHTML=fields.map(f=>{
+    const idx=autoDetect(f.key,headers);
+    return `<div><label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">${f.label}</label>
+    <select id="map_${f.key}"><option value="">-- Skip --</option>${headers.map((h,i)=>`<option value="${i}" ${i===idx?'selected':''}>${h}</option>`).join('')}</select></div>`;
+  }).join('');
+  document.getElementById('col-mapper').style.display='block';
+}
+
+function gmi(key){ const el=document.getElementById(`map_${key}`); return el&&el.value!==''?parseInt(el.value):-1; }
+
+function importData(){
+  const piIdx=gmi('propertyName'),ciIdx=gmi('checkIn'),coIdx=gmi('checkOut');
+  const rIdx=gmi('nightlyRate'),stIdx=gmi('status'),gnIdx=gmi('guestName'),chIdx=gmi('channel');
+  if(piIdx<0||ciIdx<0||coIdx<0){ toast('Property Name, Check-in, Check-out required','error'); return; }
+  const propMap=new Map(S.properties.map(p=>[p.name.toLowerCase().trim(),p]));
+  const newRes=[]; let skipped=0;
+  _csv.rows.forEach(row=>{
+    try{
+      const pName=(row[piIdx]||'').trim();
+      const ci=flexDate(row[ciIdx]),co=flexDate(row[coIdx]);
+      if(!pName||!ci||!co||new Date(co)<=new Date(ci)){ skipped++; return; }
+      if(!propMap.has(pName.toLowerCase())) propMap.set(pName.toLowerCase(),{id:uid(),name:pName,type:'STR',baseRate:150,currency:'USD',createdAt:new Date().toISOString()});
+      const prop=propMap.get(pName.toLowerCase());
+      const rate=parseFloat((rIdx>=0?row[rIdx]:'')?.replace(/[$,\s]/g,''))||0;
+      const rawSt=(stIdx>=0?row[stIdx]||'':'').toLowerCase();
+      const status=rawSt.includes('cancel')?'cancelled':rawSt.includes('pend')||rawSt.includes('inq')?'pending':'confirmed';
+      newRes.push({id:uid(),propertyId:prop.id,propertyName:pName,checkIn:toDS(ci),checkOut:toDS(co),nightlyRate:rate||prop.baseRate,status,guestName:gnIdx>=0?row[gnIdx]:'',channel:chIdx>=0?row[chIdx]:'',importedAt:new Date().toISOString()});
+    } catch(e){ skipped++; }
+  });
+  S.properties=Array.from(propMap.values());
+  const existKeys=new Set(S.reservations.map(r=>`${r.propertyId}_${r.checkIn}`));
+  const added=newRes.filter(r=>!existKeys.has(`${r.propertyId}_${r.checkIn}`));
+  S.reservations=[...S.reservations,...added];
+  S.properties.forEach(p=>{
+    if(p.baseRate===150){
+      const rates=S.reservations.filter(r=>r.propertyId===p.id&&r.nightlyRate>0).map(r=>r.nightlyRate);
+      if(rates.length) p.baseRate=Math.round(rates.reduce((a,b)=>a+b,0)/rates.length);
+    }
+  });
+  analyze(); saveState(); render();
+  toast(`Imported ${added.length} reservations across ${S.properties.length} properties${skipped?` (${skipped} skipped)`:''}`);
+}
+
+function flexDate(str){
+  if(!str) return null; const s=str.trim();
+  const tries=[s,s.replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,'$3-$1-$2'),s.replace(/^(\d{1,2})-(\d{1,2})-(\d{4})$/,'$3-$1-$2'),s.replace(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/,'$1-$2-$3')];
+  for(const a of tries){ const d=new Date(a); if(!isNaN(d.getTime())) return d; } return null;
+}
+
+// ─── SAMPLE DATA ──────────────────────────────────────────────
+function loadSample(){
+  if(S.reservations.length>0&&!confirm('Add sample data alongside existing data?')) return;
+  const today=new Date(); today.setHours(0,0,0,0);
+  const props=[
+    {id:uid(),name:'Beachfront Villa 101',type:'STR',baseRate:295,currency:'USD'},
+    {id:uid(),name:'Downtown Loft 4B',type:'STR',baseRate:175,currency:'USD'},
+    {id:uid(),name:'Mountain Chalet',type:'STR',baseRate:240,currency:'USD'},
+    {id:uid(),name:'Lakeside Cabin',type:'mid-term',baseRate:145,currency:'USD'},
+    {id:uid(),name:'City Studio 7A',type:'STR',baseRate:125,currency:'USD'},
+    {id:uid(),name:'Oceanview Suite',type:'STR',baseRate:320,currency:'USD'},
+  ];
+  const res=[];
+  props.forEach(p=>{
+    let cursor=addDays(today,-45);
+    while(cursor<addDays(today,90)){
+      cursor=addDays(cursor,Math.floor(Math.random()*10)+1);
+      if(cursor>=addDays(today,90)) break;
+      const stay=Math.floor(Math.random()*6)+2;
+      const ci=toDS(cursor); cursor=addDays(cursor,stay); const co=toDS(cursor);
+      res.push({id:uid(),propertyId:p.id,propertyName:p.name,checkIn:ci,checkOut:co,nightlyRate:Math.round(p.baseRate*(0.85+Math.random()*0.3)),status:'confirmed',guestName:'Sample Guest',channel:['Airbnb','VRBO','Direct'][Math.floor(Math.random()*3)],importedAt:new Date().toISOString()});
+    }
+  });
+  const existIds=new Set(S.properties.map(p=>p.id));
+  props.forEach(p=>{ if(!existIds.has(p.id)) S.properties.push(p); });
+  S.reservations=[...S.reservations,...res];
+  analyze(); saveState(); render();
+  toast(`Loaded ${props.length} sample properties · ${res.length} reservations`);
+}
+
+function clearAll(){
+  if(!confirm('Delete ALL data?')) return;
+  S.properties=[]; S.reservations=[]; S.tasks=[]; S.addressed=[]; S.opportunities=[];
+  saveState(); render(); toast('All data cleared');
+}
+
+// ─── MODALS ───────────────────────────────────────────────────
+function openModal(html){ document.getElementById('modal-inner').innerHTML=html; document.getElementById('modal').classList.add('open'); }
+function closeModal(){ document.getElementById('modal').classList.remove('open'); }
+document.getElementById('modal').addEventListener('click',e=>{ if(e.target===document.getElementById('modal')) closeModal(); });
+
+function oppAddressModal(oppId){
+  const o=S.opportunities.find(x=>x.id===oppId); if(!o) return;
+  openModal(`<div style="padding:24px;">
+    <h2 style="font-size:16px;font-weight:700;margin-bottom:4px;">Mark Opportunity Addressed</h2>
+    <p style="font-size:13px;color:#6b7280;margin-bottom:16px;">${o.propertyName} · ${fmtDate(o.gapStart)}–${fmtDate(o.gapEnd)}</p>
+    <div style="background:#eff6ff;border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;color:#1d4ed8;line-height:1.5;"><strong>Suggested:</strong> ${o.action}</div>
+    ${addressForm(o.sugRate,o.potential)}
+    <div style="display:flex;gap:10px;margin-top:20px;">
+      <button onclick="confirmAddress('${o.id}',null)" class="btn-green" style="flex:1;">Save & Mark Done</button>
+      <button onclick="closeModal()" class="btn-ghost" style="flex:1;">Cancel</button>
+    </div>
+  </div>`);
+}
+
+function addressTaskModal(taskId){
+  const t=S.tasks.find(x=>x.id===taskId); if(!t) return;
+  const o=S.opportunities.find(x=>x.id===t.oppId)||t;
+  openModal(`<div style="padding:24px;">
+    <h2 style="font-size:16px;font-weight:700;margin-bottom:4px;">Mark Task Done</h2>
+    <p style="font-size:13px;color:#6b7280;margin-bottom:16px;">${t.propertyName} · ${fmtDate(t.gapStart)}–${fmtDate(t.gapEnd)}</p>
+    <div style="background:#eff6ff;border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px;color:#1d4ed8;line-height:1.5;"><strong>Suggested:</strong> ${t.action||''}</div>
+    ${addressForm(t.sugRate||o?.sugRate,t.potential||o?.potential)}
+    <div style="display:flex;gap:10px;margin-top:20px;">
+      <button onclick="confirmAddress('${o?.id||''}','${taskId}')" class="btn-green" style="flex:1;">Save & Mark Done</button>
+      <button onclick="closeModal()" class="btn-ghost" style="flex:1;">Cancel</button>
+    </div>
+  </div>`);
+}
+
+function addressForm(sugRate,potential){
+  return `<div style="display:grid;gap:12px;">
+    <div><label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Action taken</label>
+    <textarea id="m-note" rows="3" placeholder="e.g., Dropped nightly rate to $155 on Airbnb for this window..." style="resize:vertical;font-size:13px;"></textarea></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div><label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Rate set ($/night)</label><input type="number" id="m-rate" value="${sugRate||''}" placeholder="e.g., 155"></div>
+      <div><label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Revenue impact ($)</label><input type="number" id="m-rev" value="${potential||''}" placeholder="e.g., 1085"></div>
+    </div>
+  </div>`;
+}
+
+function confirmAddress(oppId,taskId){
+  const note=(document.getElementById('m-note')?.value||'').trim();
+  const rate=parseFloat(document.getElementById('m-rate')?.value)||0;
+  const rev=parseFloat(document.getElementById('m-rev')?.value)||0;
+  const o=S.opportunities.find(x=>x.id===oppId)||{};
+  const t=taskId?S.tasks.find(x=>x.id===taskId):S.tasks.find(x=>x.oppId===oppId&&x.status==='open');
+  S.addressed.push({id:uid(),opportunityId:oppId,propertyId:t?.propertyId||o.propertyId,propertyName:t?.propertyName||o.propertyName||'',gapStart:t?.gapStart||o.gapStart,gapEnd:t?.gapEnd||o.gapEnd,nights:t?.nights||o.nights,note,actualRate:rate,revenueImpact:rev,addressedAt:new Date().toISOString()});
+  if(t){ t.status='addressed'; t.addressedAt=new Date().toISOString(); t.note=note; t.actualRate=rate; }
+  S.tasks.filter(x=>x.oppId===oppId&&x.status==='open').forEach(x=>{ x.status='addressed'; x.addressedAt=new Date().toISOString(); });
+  saveState(); closeModal(); render(); toast('Pricing action saved ✓');
+}
+
+function dismissOpp(oppId){
+  S.tasks.filter(t=>t.oppId===oppId&&t.status==='open').forEach(t=>{ t.status='dismissed'; t.addressedAt=new Date().toISOString(); });
+  saveState(); render(); toast('Dismissed');
+}
+function dismissTask(id){
+  const t=S.tasks.find(x=>x.id===id); if(t){ t.status='dismissed'; t.addressedAt=new Date().toISOString(); }
+  saveState(); render();
+}
+
+// ─── PROPERTY MODAL ───────────────────────────────────────────
+function propModal(id){
+  const p=id?S.properties.find(x=>x.id===id):null;
+  openModal(`<div style="padding:24px;">
+    <h2 style="font-size:16px;font-weight:700;margin-bottom:16px;">${p?'Edit':'Add'} Property</h2>
+    <div style="display:grid;gap:12px;">
+      <div><label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Property Name *</label><input type="text" id="p-name" value="${p?.name||''}" placeholder="e.g., Beachfront Villa 101"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Type</label><select id="p-type"><option value="STR" ${p?.type==='STR'?'selected':''}>Short-term (STR)</option><option value="mid-term" ${p?.type==='mid-term'?'selected':''}>Mid-term</option></select></div>
+        <div><label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Base Rate ($/night)</label><input type="number" id="p-rate" value="${p?.baseRate||150}"></div>
+      </div>
+      <div><label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Location (optional)</label><input type="text" id="p-loc" value="${p?.location||''}" placeholder="e.g., Miami Beach, FL"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:20px;">
+      <button onclick="saveProp('${p?.id||''}')" class="btn-primary" style="flex:1;">${p?'Save Changes':'Add Property'}</button>
+      <button onclick="closeModal()" class="btn-ghost" style="flex:1;">Cancel</button>
+    </div>
+  </div>`);
+}
+
+function saveProp(id){
+  const name=(document.getElementById('p-name').value||'').trim();
+  const type=document.getElementById('p-type').value;
+  const rate=parseFloat(document.getElementById('p-rate').value)||150;
+  const loc=(document.getElementById('p-loc').value||'').trim();
+  if(!name){ toast('Name required','error'); return; }
+  if(id){ const p=S.properties.find(x=>x.id===id); if(p){ p.name=name; p.type=type; p.baseRate=rate; p.location=loc; } }
+  else S.properties.push({id:uid(),name,type,baseRate:rate,location:loc,currency:'USD',createdAt:new Date().toISOString()});
+  analyze(); saveState(); closeModal(); render(); toast(id?'Property updated':'Property added');
+}
+
+function deleteProp(id){
+  if(!confirm('Delete this property and all its reservations?')) return;
+  S.properties=S.properties.filter(p=>p.id!==id);
+  S.reservations=S.reservations.filter(r=>r.propertyId!==id);
+  S.tasks=S.tasks.filter(t=>t.propertyId!==id);
+  analyze(); saveState(); render(); toast('Property deleted');
+}
+
+// ─── EXPORT HISTORY ───────────────────────────────────────────
+function exportHistory(){
+  const hdr=['Property','Gap Start','Gap End','Nights','Action Taken','Rate Set ($/nt)','Revenue Impact ($)','Date Addressed'];
+  const rows=S.addressed.map(a=>[a.propertyName||'',a.gapStart||'',a.gapEnd||'',a.nights||'',`"${(a.note||'').replace(/"/g,'""')}"`,a.actualRate||'',a.revenueImpact||'',a.addressedAt?.split('T')[0]||'']);
+  const csv=[hdr,...rows].map(r=>r.join(',')).join('\n');
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  const a=document.createElement('a'); a.href=url; a.download=`priceops_history_${toDS(new Date())}.csv`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ─── CHARTS ───────────────────────────────────────────────────
+function initCharts(){
+  if(S.tab!=='dashboard') return;
+  const props=S.properties.slice(0,14);
+  if(!props.length) return;
+  const occCanvas=document.getElementById('occChart');
+  if(occCanvas){
+    const labels=props.map(p=>p.name.length>14?p.name.substring(0,13)+'…':p.name);
+    const data=props.map(p=>{ const o=S.opportunities.find(x=>x.propertyId===p.id); return o?.occ30??0; });
+    _charts.occ=new Chart(occCanvas,{type:'bar',data:{labels,datasets:[{label:'30d Occupancy %',data,backgroundColor:data.map(v=>v<50?'#fca5a5':v<70?'#fed7aa':'#86efac'),borderRadius:5}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100,ticks:{callback:v=>v+'%'},grid:{color:'#f1f5f9'}},x:{ticks:{font:{size:10}},grid:{display:false}}}}});
+  }
+  const revCanvas=document.getElementById('revenueChart');
+  if(revCanvas){
+    const pd=props.map(p=>({name:p.name.length>16?p.name.substring(0,15)+'…':p.name,rev:S.opportunities.filter(o=>o.propertyId===p.id).reduce((s,o)=>s+(o.potential||0),0)})).filter(x=>x.rev>0).sort((a,b)=>b.rev-a.rev).slice(0,10);
+    if(pd.length) _charts.rev=new Chart(revCanvas,{type:'bar',data:{labels:pd.map(x=>x.name),datasets:[{label:'Potential Revenue',data:pd.map(x=>x.rev),backgroundColor:'#bfdbfe',borderColor:'#3b82f6',borderWidth:1,borderRadius:5}]},options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>'$'+v.toLocaleString()},grid:{color:'#f1f5f9'}},y:{ticks:{font:{size:10}},grid:{display:false}}}}});
+  }
+}
+
+// ─── TOAST ────────────────────────────────────────────────────
+function toast(msg,type='success'){
+  const el=document.getElementById('toast'); if(el) el.remove();
+  const t=document.createElement('div'); t.id='toast';
+  t.style.cssText=`position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:500;box-shadow:0 4px 16px rgba(0,0,0,.15);background:${type==='error'?'#dc2626':'#111827'};color:white;`;
+  t.textContent=msg; document.body.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .3s'; setTimeout(()=>t.remove(),300); },3000);
+}
+
+// ─── BOOT ─────────────────────────────────────────────────────
+if(READ_ONLY){
+  document.getElementById('ro-banner').style.display='block';
+  const snap = typeof PRICEOPS_SNAPSHOT !== 'undefined' ? PRICEOPS_SNAPSHOT : {};
+  const exportedDate = snap.exportedAt ? new Date(snap.exportedAt).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
+  document.getElementById('ro-banner').innerHTML =
+    `👁 Read-only snapshot${exportedDate?' · Exported '+exportedDate:''}${snap.note?' · "'+snap.note+'"':''} &nbsp;·&nbsp; Data is frozen at export time`;
+}
+
+loadState();
+analyze();
+saveState();
+renderNav();
+render();
+</script>
+</body>
+</html>
